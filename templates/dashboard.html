@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>FarmGen · Dashboard d'analyse agricole</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #F4F2EA;
+      font-family: 'Outfit', sans-serif;
+      padding: 1.5rem;
+    }
+
+    .dashboard {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .dashboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid #E3DDCF;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+    .logo-icon {
+      width: 42px;
+      height: 42px;
+      background: #1C3D19;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #5EB82B;
+      font-size: 1.2rem;
+    }
+    .logo h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #1C3D19;
+      letter-spacing: -0.02em;
+    }
+    .logo span { color: #5EB82B; }
+    .header-stats {
+      display: flex;
+      gap: 1.5rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
+      background: white;
+      padding: 0.5rem 1.2rem;
+      border-radius: 40px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .stat-pill i { color: #5EB82B; font-size: 1.1rem; }
+    .stat-pill .label { font-size: 0.7rem; font-weight: 500; color: #8C8678; text-transform: uppercase; }
+    .stat-pill .value { font-weight: 700; font-size: 1.1rem; color: #1C3D19; }
+
+    .grid-2cols {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .card {
+      background: white;
+      border-radius: 24px;
+      padding: 1.2rem 1.3rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+      transition: transform 0.2s;
+    }
+    .card:hover { transform: translateY(-2px); }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 2px solid #F0EDE5;
+    }
+    .card-header h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #2C4A28;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .card-header h3 i { color: #5EB82B; font-size: 1rem; }
+    .badge-date {
+      font-size: 0.7rem;
+      background: #F4F2EA;
+      padding: 0.25rem 0.7rem;
+      border-radius: 20px;
+      color: #7B5833;
+    }
+
+    .collects-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    .collects-table th {
+      text-align: left;
+      padding: 0.6rem 0.2rem;
+      color: #8C8678;
+      font-weight: 600;
+      border-bottom: 1px solid #EDE9DF;
+    }
+    .collects-table td {
+      padding: 0.65rem 0.2rem;
+      border-bottom: 1px solid #F4F2EA;
+      color: #3A3A36;
+      font-weight: 500;
+    }
+    .product-badge {
+      background: #E8F4DF;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #2E6B28;
+      display: inline-block;
+    }
+
+    .weather-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.8rem;
+      margin-bottom: 1rem;
+    }
+    .wx-kpi {
+      background: #F9F8F4;
+      border-radius: 16px;
+      padding: 0.8rem;
+      text-align: center;
+    }
+    .wx-kpi .wx-val {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #1C3D19;
+    }
+    .wx-kpi .wx-label {
+      font-size: 0.65rem;
+      color: #8C8678;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .advice-box {
+      background: #E8F4DF;
+      border-radius: 14px;
+      padding: 0.8rem;
+      margin-top: 0.5rem;
+      font-size: 0.75rem;
+      display: flex;
+      gap: 0.6rem;
+      align-items: flex-start;
+      color: #2E6B28;
+    }
+
+    .chart-container {
+      height: 200px;
+      position: relative;
+    }
+    canvas { max-height: 200px; width: 100%; }
+
+    .full-card {
+      grid-column: span 2;
+    }
+
+    .product-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+    .product-row {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+    .product-name {
+      width: 100px;
+      font-weight: 600;
+      color: #2C4A28;
+      font-size: 0.85rem;
+    }
+    .progress-bar-bg {
+      flex: 1;
+      height: 8px;
+      background: #EDE9DF;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .progress-fill-prod {
+      height: 100%;
+      background: #5EB82B;
+      border-radius: 10px;
+      width: 0%;
+    }
+    .product-qty {
+      width: 65px;
+      text-align: right;
+      font-weight: 600;
+      color: #1C3D19;
+      font-size: 0.85rem;
+    }
+
+    .refresh-btn {
+      background: #1C3D19;
+      border: none;
+      border-radius: 30px;
+      padding: 0.4rem 1rem;
+      color: white;
+      font-size: 0.7rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: background 0.2s;
+    }
+    .refresh-btn:hover { background: #2E6B28; }
+    .refresh-btn.spinning i { animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading {
+      text-align: center;
+      padding: 2rem;
+      color: #8C8678;
+    }
+    .error {
+      color: #c0392b;
+      text-align: center;
+      padding: 1rem;
+    }
+
+    @media (max-width: 860px) {
+      .grid-2cols { grid-template-columns: 1fr; }
+      .full-card { grid-column: span 1; }
+      body { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="dashboard">
+  <div class="dashboard-header">
+    <div class="logo" onclick="window.location.href = '/'" style="cursor: pointer;">
+      <div class="logo-icon"><i class="fas fa-chart-line"></i></div>
+      <h1>Farm<span>Gen</span> · Analyse</h1>
+    </div>
+    <div class="header-stats">
+      <div class="stat-pill"><i class="fas fa-calendar-week"></i><div><div class="label">Période</div><div class="value" id="periodRange">Chargement...</div></div></div>
+      <div class="stat-pill"><i class="fas fa-leaf"></i><div><div class="label">Produits suivis</div><div class="value" id="totalProductsCount">0</div></div></div>
+      <div class="stat-pill"><i class="fas fa-database"></i><div><div class="label">Total collectes</div><div class="value" id="totalCollectsCount">0</div></div></div>
+      <button class="refresh-btn" id="refreshDashboard"><i class="fas fa-sync-alt"></i> Actualiser</button>
+    </div>
+  </div>
+
+  <div class="grid-2cols">
+    <div class="card">
+      <div class="card-header">
+        <h3><i class="fas fa-chart-simple"></i> Récoltes par produit</h3>
+        <span class="badge-date">en kg</span>
+      </div>
+      <div class="chart-container">
+        <canvas id="productsChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3><i class="fas fa-cloud-sun-rain"></i> Tendances climatiques</h3>
+        <span class="badge-date">moyennes des collectes</span>
+      </div>
+      <div class="chart-container">
+        <canvas id="weatherChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3><i class="fas fa-clipboard-list"></i> Dernières collectes</h3>
+        <i class="fas fa-tractor" style="color:#5EB82B;"></i>
+      </div>
+      <table class="collects-table">
+        <thead>
+          <tr><th>Date</th><th>Produit</th><th>Quantité</th><th>Parcelle</th></tr>
+        </thead>
+        <tbody id="recentTableBody"></tbody>
+       </table>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3><i class="fas fa-microchip"></i> Intelligence agronomique</h3>
+        <i class="fas fa-leaf" style="color:#5EB82B;"></i>
+      </div>
+      <div class="weather-kpi-grid">
+        <div class="wx-kpi"><div class="wx-val" id="avgTemp">--°C</div><div class="wx-label">Température moyenne</div></div>
+        <div class="wx-kpi"><div class="wx-val" id="avgHum">--%</div><div class="wx-label">Humidité</div></div>
+        <div class="wx-kpi"><div class="wx-val" id="totalPrecip">--mm</div><div class="wx-label">Précipitations moy.</div></div>
+        <div class="wx-kpi"><div class="wx-val" id="bestCrop">--</div><div class="wx-label">Culture dominante</div></div>
+      </div>
+      <div class="advice-box">
+        <i class="fas fa-lightbulb" style="font-size: 1rem;"></i>
+        <span id="globalAdvice">Chargement des données...</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card full-card">
+    <div class="card-header">
+      <h3><i class="fas fa-chart-line"></i> Performance détaillée par produit (kg collectés)</h3>
+      <span class="badge-date">volume total</span>
+    </div>
+    <div class="product-stats" id="productStatsList">
+      <div class="loading">Chargement des données...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Variables pour les instances Chart.js
+  let productsChartInstance = null;
+  let weatherChartInstance = null;
+
+  // Récupération des collectes depuis l'API
+  async function fetchCollects() {
+    const response = await fetch('/api/collects');
+    if (!response.ok) throw new Error('Erreur lors du chargement des collectes');
+    return await response.json();
+  }
+
+  // Récupération des statistiques depuis l'API
+  async function fetchStats() {
+    const response = await fetch('/api/stats/overview');
+    if (!response.ok) throw new Error('Erreur lors du chargement des statistiques');
+    return await response.json();
+  }
+
+  // Récupération des produits depuis l'API
+  async function fetchProducts() {
+    const response = await fetch('/api/products');
+    if (!response.ok) throw new Error('Erreur lors du chargement des produits');
+    return await response.json();
+  }
+
+  // Agrégation des collectes par produit
+  function aggregateByProduct(collects) {
+    const agg = {};
+    collects.forEach(c => {
+      const productName = c.product_name || c.product;
+      if (!agg[productName]) agg[productName] = 0;
+      agg[productName] += c.quantity;
+    });
+    return agg;
+  }
+
+  // Calcul des statistiques météo
+  function getWeatherStatsFromCollects(collects) {
+    const withWx = collects.filter(c => c.weather_active === true && c.temperature);
+    if (withWx.length === 0) {
+      return { avgTemp: null, avgHum: null, totalPrecip: null };
+    }
+    let sumTemp = 0, sumHum = 0, sumPrecip = 0;
+    withWx.forEach(w => {
+      sumTemp += w.temperature;
+      sumHum += w.humidity;
+      sumPrecip += w.precipitation || 0;
+    });
+    return {
+      avgTemp: (sumTemp / withWx.length).toFixed(1),
+      avgHum: Math.round(sumHum / withWx.length),
+      totalPrecip: (sumPrecip / withWx.length).toFixed(1)
+    };
+  }
+
+  // Recommandation intelligente
+  function getGlobalAdvice(weatherStats, topProduct) {
+    const temp = parseFloat(weatherStats.avgTemp);
+    const hum = weatherStats.avgHum;
+    
+    if (!temp || !hum) {
+      return "📊 Activez la météo lors de vos collectes pour obtenir des recommandations personnalisées.";
+    }
+    if (temp > 28 && hum > 70) return "🌧️ Humidité élevée + températures chaudes : risque de mildiou pour tomates et plantains. Envisagez un traitement préventif.";
+    if (temp < 22) return "❄️ Températures fraîches : croissance ralentie pour maïs et manioc. Apport d'engrais organique recommandé.";
+    if (hum > 75) return "💧 Forte humidité ambiante : ventilez les serres. Récolte des plantains à surveiller.";
+    if (topProduct === 'Tomates') return "🍅 Les tomates dominent vos collectes. Optimisez l'irrigation goutte-à-goutte selon hygrométrie.";
+    if (topProduct === 'Maïs') return "🌽 Le maïs est votre production phare. Conditions actuelles favorables à la pollinisation.";
+    return "📊 Analyse des données : tendance stable. Pensez à diversifier les cultures pour équilibrer les risques.";
+  }
+
+  // Mise à jour du dashboard
+  async function renderDashboard() {
+    const refreshBtn = document.getElementById('refreshDashboard');
+    refreshBtn.classList.add('spinning');
+    
+    try {
+      // Récupération des données
+      const [collects, stats, products] = await Promise.all([
+        fetchCollects(),
+        fetchStats(),
+        fetchProducts()
+      ]);
+
+      // Agrégations
+      const productAgg = aggregateByProduct(collects);
+      const sortedProducts = Object.entries(productAgg).sort((a, b) => b[1] - a[1]);
+      const totalProducts = sortedProducts.length;
+      const topProduct = sortedProducts[0]?.[0] || 'Aucun';
+      const totalQuantity = stats.total_quantity || 0;
+
+      // Mise à jour des stats header
+      document.getElementById('totalProductsCount').innerText = totalProducts;
+      document.getElementById('totalCollectsCount').innerText = stats.total_collects || 0;
+
+      // Période
+      if (collects.length > 0) {
+        const dates = collects.map(c => c.harvest_date).sort();
+        document.getElementById('periodRange').innerHTML = `${dates[0]} → ${dates[dates.length - 1]}`;
+      } else {
+        document.getElementById('periodRange').innerHTML = 'Aucune donnée';
+      }
+
+      // Statistiques météo
+      const wxStats = getWeatherStatsFromCollects(collects);
+      document.getElementById('avgTemp').innerHTML = wxStats.avgTemp ? `${wxStats.avgTemp}°C` : '--°C';
+      document.getElementById('avgHum').innerHTML = wxStats.avgHum ? `${wxStats.avgHum}%` : '--%';
+      document.getElementById('totalPrecip').innerHTML = wxStats.totalPrecip ? `${wxStats.totalPrecip} mm` : '--mm';
+      document.getElementById('bestCrop').innerHTML = topProduct;
+
+      // Conseil
+      const advice = getGlobalAdvice(wxStats, topProduct);
+      document.getElementById('globalAdvice').innerHTML = advice;
+
+      // Tableau des dernières collectes
+      const recentCollects = [...collects].sort((a, b) => new Date(b.harvest_date) - new Date(a.harvest_date)).slice(0, 6);
+      const tbody = document.getElementById('recentTableBody');
+      if (recentCollects.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">Aucune collecte enregistrée</td></tr>';
+      } else {
+        tbody.innerHTML = recentCollects.map(c => `
+          <tr>
+            <td>${c.harvest_date}</td>
+            <td><span class="product-badge">${c.product_name}</span></td>
+            <td>${c.quantity} kg</td>
+            <td>${c.parcel || '—'}</td>
+          </tr>
+        `).join('');
+      }
+
+      // Liste détaillée des produits (barres horizontales)
+      const statsContainer = document.getElementById('productStatsList');
+      const maxQty = sortedProducts[0]?.[1] || 1;
+      if (sortedProducts.length === 0) {
+        statsContainer.innerHTML = '<div style="padding: 1rem; text-align:center;">Aucune donnée de collecte</div>';
+      } else {
+        statsContainer.innerHTML = sortedProducts.map(([prod, qty]) => {
+          const percent = (qty / maxQty) * 100;
+          return `
+            <div class="product-row">
+              <div class="product-name"><i class="fas fa-seedling" style="color:#5EB82B; margin-right:6px;"></i>${prod}</div>
+              <div class="progress-bar-bg"><div class="progress-fill-prod" style="width: ${percent}%;"></div></div>
+              <div class="product-qty">${Math.round(qty)} kg</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Graphique produits (Bar Chart)
+      const ctxProducts = document.getElementById('productsChart').getContext('2d');
+      if (productsChartInstance) productsChartInstance.destroy();
+      productsChartInstance = new Chart(ctxProducts, {
+        type: 'bar',
+        data: {
+          labels: sortedProducts.map(p => p[0]),
+          datasets: [{
+            label: 'Quantité récoltée (kg)',
+            data: sortedProducts.map(p => p[1]),
+            backgroundColor: '#5EB82B',
+            borderRadius: 8,
+            barPercentage: 0.65,
+            categoryPercentage: 0.8,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: { 
+            legend: { position: 'top', labels: { font: { size: 11 } } },
+            tooltip: { callbacks: { label: ctx => `${ctx.raw.toLocaleString('fr')} kg` } }
+          },
+          scales: { 
+            y: { beginAtZero: true, grid: { color: '#EDE9DF' }, title: { display: true, text: 'Kilogrammes', font: { size: 10 } } },
+            x: { ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+
+      // Graphique météo (évolution sur les 7 derniers jours simulée)
+      const last7Days = [];
+      const tempSim = [];
+      const humSim = [];
+      const baseTemp = wxStats.avgTemp ? parseFloat(wxStats.avgTemp) : 24;
+      const baseHum = wxStats.avgHum || 60;
+      
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        last7Days.push(d.toLocaleDateString('fr', { weekday: 'short' }));
+        tempSim.push((baseTemp - 1 + Math.random() * 3).toFixed(1));
+        humSim.push(Math.min(95, Math.max(40, baseHum - 8 + Math.random() * 16)).toFixed(0));
+      }
+      
+      const ctxWeather = document.getElementById('weatherChart').getContext('2d');
+      if (weatherChartInstance) weatherChartInstance.destroy();
+      weatherChartInstance = new Chart(ctxWeather, {
+        type: 'line',
+        data: {
+          labels: last7Days,
+          datasets: [
+            { 
+              label: 'Température (°C)', 
+              data: tempSim, 
+              borderColor: '#D97706', 
+              backgroundColor: 'rgba(217,119,6,0.05)',
+              fill: true,
+              tension: 0.3, 
+              pointBackgroundColor: '#D97706', 
+              yAxisID: 'y' 
+            },
+            { 
+              label: 'Humidité (%)', 
+              data: humSim, 
+              borderColor: '#2E6B28', 
+              backgroundColor: 'rgba(46,107,40,0.05)',
+              fill: true,
+              tension: 0.3, 
+              pointBackgroundColor: '#5EB82B', 
+              yAxisID: 'y1' 
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: { 
+            tooltip: { mode: 'index' }, 
+            legend: { position: 'top', labels: { font: { size: 10 } } } 
+          },
+          scales: { 
+            y: { title: { display: true, text: '°C', color: '#D97706' }, position: 'left' }, 
+            y1: { title: { display: true, text: '%', color: '#2E6B28' }, position: 'right', grid: { drawOnChartArea: false } } 
+          }
+        }
+      });
+
+    } catch (error) {
+      console.error('Erreur:', error);
+      document.getElementById('recentTableBody').innerHTML = '<tr><td colspan="4" style="text-align:center;color:#c0392b;">Erreur de chargement des données</td></tr>';
+      document.getElementById('productStatsList').innerHTML = '<div style="padding: 1rem; text-align:center;color:#c0392b;">Erreur de connexion au serveur</div>';
+      document.getElementById('globalAdvice').innerHTML = '⚠️ Impossible de charger les données. Vérifiez que le serveur est lancé.';
+    } finally {
+      refreshBtn.classList.remove('spinning');
+    }
+  }
+
+  // Rafraîchissement
+  document.getElementById('refreshDashboard').addEventListener('click', () => {
+    renderDashboard();
+  });
+
+  // Chargement initial
+  renderDashboard();
+
+  // Rafraîchissement automatique toutes les 30 secondes
+  setInterval(() => {
+    renderDashboard();
+  }, 30000);
+</script>
+</body>
+</html>

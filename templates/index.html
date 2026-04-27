@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>FarmGen · Collecte terrain personnalisée</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* Votre CSS existant reste identique - gardez tout le CSS de votre fichier original */
+    :root {
+      --green-deep:   #1C3D19;
+      --green-mid:    #2E6B28;
+      --green-bright: #5EB82B;
+      --green-light:  #E8F4DF;
+      --cream:        #F6F4EE;
+      --cream-dark:   #EDE9DF;
+      --brown:        #7B5833;
+      --text-dark:    #1A1A18;
+      --text-mid:     #4A4740;
+      --text-soft:    #8C8678;
+      --white:        #FFFFFF;
+      --radius-sm:    8px;
+      --radius-md:    14px;
+      --radius-lg:    22px;
+      --radius-xl:    30px;
+      --transition:   0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--cream);
+      font-family: 'Outfit', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 1200px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      box-shadow: 0 32px 64px -16px rgba(28, 61, 25, 0.22), 0 0 0 1px rgba(28, 61, 25, 0.06);
+      min-height: 680px;
+    }
+
+    .form-panel {
+      background: var(--white);
+      display: flex;
+      flex-direction: column;
+      padding: 2.5rem 2.5rem 2rem;
+      position: relative;
+      overflow-y: auto;
+      max-height: 85vh;
+    }
+    .form-panel::-webkit-scrollbar { width: 5px; }
+    .form-panel::-webkit-scrollbar-track { background: var(--cream); border-radius: 10px; }
+    .form-panel::-webkit-scrollbar-thumb { background: var(--green-mid); border-radius: 10px; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      margin-bottom: 1.5rem;
+    }
+    .brand-icon {
+      width: 36px; height: 36px;
+      background: var(--green-deep);
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--green-bright);
+      font-size: 0.9rem;
+    }
+    .brand-name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: var(--green-deep);
+      letter-spacing: -0.02em;
+    }
+    .brand-name span { color: var(--green-bright); }
+
+    .step-title {
+      margin-bottom: 0.2rem;
+    }
+    .step-title h2 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.55rem;
+      color: var(--text-dark);
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+    }
+    .step-title p {
+      color: var(--text-soft);
+      font-size: 0.85rem;
+      margin-top: 0.2rem;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin: 1.5rem 0 1.8rem;
+    }
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex: 1;
+    }
+    .step-item:last-child { flex: 0; }
+    .step-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--cream-dark);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      transition: var(--transition);
+    }
+    .step-dot.active {
+      background: var(--green-deep);
+      color: var(--white);
+      box-shadow: 0 0 0 4px rgba(94, 184, 43, 0.18);
+    }
+    .step-dot.done {
+      background: var(--green-bright);
+      color: var(--white);
+    }
+    .step-label {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-soft);
+      white-space: nowrap;
+    }
+    .step-label.active { color: var(--green-deep); font-weight: 600; }
+    .step-label.done   { color: var(--green-bright); }
+    .step-line {
+      flex: 1;
+      height: 2px;
+      background: var(--cream-dark);
+      margin: 0 0.5rem;
+      border-radius: 2px;
+      position: relative;
+      overflow: hidden;
+    }
+    .step-line::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: var(--green-bright);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.4s var(--transition);
+    }
+    .step-line.filled::after { transform: scaleX(1); }
+
+    .steps-wrapper { flex: 1; }
+    .step-pane {
+      display: none;
+      flex-direction: column;
+      gap: 1.2rem;
+      animation: fadeSlide 0.28s ease forwards;
+    }
+    .step-pane.active { display: flex; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .field label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-mid);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .field label i { color: var(--green-bright); font-size: 0.8rem; }
+    input, select, textarea {
+      background: var(--cream);
+      border: 1.5px solid var(--cream-dark);
+      border-radius: var(--radius-md);
+      padding: 0.7rem 1rem;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.9rem;
+      color: var(--text-dark);
+      outline: none;
+      transition: var(--transition);
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--green-bright);
+      background: var(--white);
+      box-shadow: 0 0 0 3px rgba(94, 184, 43, 0.12);
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+    .chip {
+      padding: 0.42rem 1rem;
+      border-radius: 40px;
+      border: 1.5px solid var(--cream-dark);
+      background: var(--cream);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-mid);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .chip:hover { border-color: var(--green-mid); color: var(--green-mid); }
+    .chip.selected {
+      background: var(--green-deep);
+      border-color: var(--green-deep);
+      color: var(--white);
+    }
+    .product-input-wrapper {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      width: 100%;
+      margin-top: 0.3rem;
+    }
+    .product-input-wrapper input {
+      flex: 1;
+      background: var(--white);
+    }
+    .small-btn {
+      background: var(--green-deep);
+      border: none;
+      border-radius: 40px;
+      padding: 0.5rem 0.9rem;
+      color: white;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+    .small-btn:hover { background: var(--green-mid); }
+
+    .weather-card {
+      background: var(--cream);
+      border: 1.5px solid var(--cream-dark);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.1rem;
+    }
+    .weather-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+    }
+    .weather-title {
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--text-mid);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .btn-toggle-wx {
+      background: var(--green-deep);
+      color: var(--white);
+      border: none;
+      border-radius: 30px;
+      padding: 0.35rem 0.9rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex; align-items: center; gap: 0.4rem;
+    }
+    .btn-toggle-wx.on { background: var(--green-bright); color: var(--green-deep); }
+    .wx-metrics {
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+      margin-top: 0.9rem;
+    }
+    .wx-metrics.show { display: grid; }
+    .wx-chip {
+      background: var(--white);
+      border-radius: var(--radius-sm);
+      padding: 0.5rem;
+      text-align: center;
+      border: 1px solid var(--cream-dark);
+    }
+    .wx-chip .wx-val {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--green-deep);
+      display: block;
+    }
+    .wx-advice {
+      font-size: 0.73rem;
+      color: var(--brown);
+      margin-top: 0.7rem;
+      padding-top: 0.6rem;
+      border-top: 1px solid var(--cream-dark);
+      display: none;
+      gap: 0.45rem;
+    }
+    .wx-advice.show { display: flex; }
+
+    .summary-card {
+      background: var(--green-light);
+      border-radius: var(--radius-md);
+      padding: 1.2rem;
+      border: 1.5px solid rgba(94, 184, 43, 0.25);
+    }
+    .summary-card h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--green-deep);
+      margin-bottom: 0.8rem;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .summary-rows { display: flex; flex-direction: column; gap: 0.5rem; }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.83rem;
+    }
+    .summary-row .sk { color: var(--text-soft); display: flex; gap: 0.45rem; align-items: center; }
+
+    .nav-bar {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 1.5rem;
+      gap: 0.8rem;
+    }
+    .btn {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 40px;
+      padding: 0.68rem 1.5rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: var(--transition);
+    }
+    .btn-ghost {
+      background: var(--cream);
+      color: var(--text-mid);
+      border: 1.5px solid var(--cream-dark);
+    }
+    .btn-primary {
+      background: var(--green-deep);
+      color: var(--white);
+    }
+    .btn-success {
+      background: var(--green-bright);
+      color: var(--green-deep);
+    }
+
+    .hero-panel {
+      position: relative;
+      background: var(--green-deep);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .hero-panel img {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      opacity: 0.55;
+    }
+    .hero-gradient {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(170deg, rgba(28,61,25,0.3) 0%, rgba(28,61,25,0.85) 65%, rgba(28,61,25,0.97) 100%);
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      padding: 2rem;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(94,184,43,0.2);
+      border: 1px solid rgba(94,184,43,0.4);
+      border-radius: 40px;
+      padding: 0.3rem 0.9rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--green-bright);
+      margin-bottom: 1rem;
+    }
+    .hero-content h2 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.8rem;
+      color: var(--white);
+      line-height: 1.2;
+      margin-bottom: 0.5rem;
+    }
+    .hero-content h2 em { font-style: normal; color: var(--green-bright); }
+    .hero-content p { color: rgba(255,255,255,0.7); font-size: 0.85rem; margin-bottom: 1.2rem; }
+    .hero-progress { display: flex; gap: 0.4rem; margin-bottom: 1.2rem; }
+    .hp-seg {
+      height: 3px;
+      flex: 1;
+      background: rgba(255,255,255,0.15);
+      border-radius: 2px;
+    }
+    .hp-seg.on { background: var(--green-bright); }
+
+    .toast {
+      position: fixed;
+      bottom: 2rem; left: 50%;
+      transform: translateX(-50%);
+      background: var(--green-deep);
+      color: white;
+      padding: 0.6rem 1.2rem;
+      border-radius: 40px;
+      font-size: 0.8rem;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+      z-index: 9999;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .toast.show { opacity: 1; }
+    .toast.error { background: #8B3A1A; }
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: 1fr; max-width: 540px; }
+      .hero-panel { min-height: 260px; order: -1; }
+      .form-panel { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <div class="form-panel">
+    <div class="brand"><div class="brand-icon"><i class="fas fa-leaf"></i></div><div class="brand-name">Farm<span>Gen</span></div></div>
+    <div class="step-title"><h2 id="stepHeading">Produits & quantités</h2><p id="stepSub">Ajoutez vos propres produits</p></div>
+
+    <div class="stepper">
+      <div class="step-item"><div class="step-dot active" id="dot1">1</div><span class="step-label active" id="lbl1">Récolte</span></div>
+      <div class="step-line" id="line1"></div>
+      <div class="step-item"><div class="step-dot" id="dot2">2</div><span class="step-label" id="lbl2">Météo & Lieu</span></div>
+      <div class="step-line" id="line2"></div>
+      <div class="step-item"><div class="step-dot" id="dot3">3</div><span class="step-label" id="lbl3">Confirmation</span></div>
+    </div>
+
+    <div class="steps-wrapper">
+      <div class="step-pane active" id="pane1">
+        <div class="field">
+          <label><i class="fas fa-seedling"></i> Vos produits cultivés</label>
+          <div class="chip-group" id="productChips"></div>
+          <div class="product-input-wrapper">
+            <input type="text" id="newProductName" placeholder="Nom du produit (ex: Café, Cacao, Ananas...)" maxlength="30">
+            <button id="btnAddProduct" class="small-btn"><i class="fas fa-plus"></i> Ajouter</button>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field"><label><i class="fas fa-weight-hanging"></i> Quantité (kg)</label><input type="number" id="quantity" value="180" step="10"></div>
+          <div class="field"><label><i class="fas fa-boxes"></i> Colis / unités</label><input type="number" id="units" value="24" step="1"></div>
+        </div>
+        <div class="field">
+          <label><i class="fas fa-certificate"></i> Qualité</label>
+          <div class="chip-group" id="qualityChips">
+            <div class="chip selected" data-val="Standard">Standard</div>
+            <div class="chip" data-val="Bio certifié">Bio certifié</div>
+            <div class="chip" data-val="Premium">Premium</div>
+          </div>
+          <input type="hidden" id="varietySelect" value="Standard">
+        </div>
+      </div>
+
+      <div class="step-pane" id="pane2">
+        <div class="weather-card">
+          <div class="weather-top"><div class="weather-title"><i class="fas fa-cloud-sun-rain"></i> Intelligence climatique</div><button id="wxToggleBtn" class="btn-toggle-wx"><i class="fas fa-bolt"></i> Activer</button></div>
+          <div class="wx-metrics" id="wxMetrics">
+            <div class="wx-chip"><span class="wx-val" id="tempVal">--</span><span class="wx-lbl">°C</span></div>
+            <div class="wx-chip"><span class="wx-val" id="humVal">--</span><span class="wx-lbl">% hum.</span></div>
+            <div class="wx-chip"><span class="wx-val" id="windVal">--</span><span class="wx-lbl">km/h</span></div>
+            <div class="wx-chip"><span class="wx-val" id="precipVal">--</span><span class="wx-lbl">mm pluie</span></div>
+          </div>
+          <div class="wx-advice" id="wxAdvice"><i class="fas fa-circle-info" style="color:var(--brown);"></i><span id="wxAdviceText"></span></div>
+        </div>
+        <div class="row-2">
+          <div class="field"><label><i class="fas fa-calendar-alt"></i> Date récolte</label><input type="date" id="harvestDate"></div>
+          <div class="field"><label><i class="fas fa-map-marker-alt"></i> Parcelle</label><input type="text" id="parcelName" value="Parcelle Centrale"></div>
+        </div>
+        <div class="field"><label><i class="fas fa-user-tie"></i> Responsable</label><input type="text" id="agentName" placeholder="Agriculteur / agent"></div>
+      </div>
+
+      <div class="step-pane" id="pane3">
+        <div class="summary-card"><h3><i class="fas fa-clipboard-check"></i> Résumé collecte</h3><div class="summary-rows" id="summaryRows"></div></div>
+        <div class="field"><label><i class="fas fa-pen-line"></i> Notes terrain</label><textarea id="farmerNotes" rows="2"></textarea></div>
+      </div>
+    </div>
+
+    <div class="nav-bar">
+      <button id="btnPrev" class="btn btn-ghost" style="visibility:hidden"><i class="fas fa-arrow-left"></i> Précédent</button>
+      <button id="btnNext" class="btn btn-primary">Suivant <i class="fas fa-arrow-right"></i></button>
+      <button id="btnSubmit" class="btn btn-success" style="display:none"><i class="fas fa-check-circle"></i> Enregistrer</button>
+    </div>
+  </div>
+
+  <div class="hero-panel">
+    <img src="https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=900&auto=format" alt="Agriculteur" onerror="this.src='https://placehold.co/640x860/1C3D19/5EB82B?text=FarmGen'">
+    <div class="hero-gradient"></div>
+    <div class="hero-content">
+      <div class="hero-badge"><i class="fas fa-plus-circle"></i> Produits personnalisables</div>
+      <div class="hero-progress"><div class="hp-seg on" id="hpSeg1"></div><div class="hp-seg" id="hpSeg2"></div><div class="hp-seg" id="hpSeg3"></div></div>
+      <h2>Gérez <em>vos cultures</em></h2>
+      <p>Ajoutez librement vos produits, suivez chaque récolte avec une météo embarquée.</p>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  // ---------- GESTION PRODUITS PERSONNALISABLES ----------
+  let products = [];
+  let selectedProduct = '';
+  let step = 1;
+  let wxActive = false;
+  let wxInterval = null;
+
+  // Charger les produits depuis l'API
+  async function loadProducts() {
+    try {
+      const response = await fetch('/api/products');
+      const data = await response.json();
+      products = data.map(p => p.name);
+      if (products.length === 0) {
+        products = ['Tomates', 'Plantains', 'Maïs', 'Manioc', 'Igname'];
+      }
+      selectedProduct = products[0];
+      renderProductChips();
+    } catch (error) {
+      console.error('Erreur chargement produits:', error);
+      products = ['Tomates', 'Plantains', 'Maïs', 'Manioc', 'Igname'];
+      selectedProduct = products[0];
+      renderProductChips();
+    }
+  }
+
+  function renderProductChips() {
+    const container = document.getElementById('productChips');
+    if (!container) return;
+    container.innerHTML = '';
+    products.forEach(prod => {
+      const chip = document.createElement('div');
+      chip.className = `chip ${selectedProduct === prod ? 'selected' : ''}`;
+      chip.textContent = prod;
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('#productChips .chip').forEach(c => c.classList.remove('selected'));
+        chip.classList.add('selected');
+        selectedProduct = prod;
+        if (wxActive) updateWxAdviceOnly();
+        if (step === 3) buildSummary();
+      });
+      container.appendChild(chip);
+    });
+  }
+
+  // Ajouter un nouveau produit via API
+  async function addNewProduct(productName) {
+    let name = productName.trim();
+    if (!name) return false;
+    if (products.some(p => p.toLowerCase() === name.toLowerCase())) {
+      toast("Ce produit existe déjà", true);
+      return false;
+    }
+    
+    try {
+      const response = await fetch('/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name })
+      });
+      
+      if (response.ok) {
+        await loadProducts();
+        selectedProduct = name;
+        renderProductChips();
+        toast(`"${name}" ajouté`);
+        return true;
+      } else {
+        toast("Erreur lors de l'ajout", true);
+        return false;
+      }
+    } catch (error) {
+      toast("Erreur de connexion", true);
+      return false;
+    }
+  }
+
+  function buildSummary() {
+    const product = selectedProduct;
+    const qty = document.getElementById('quantity').value || 0;
+    const units = document.getElementById('units').value || 0;
+    const quality = document.getElementById('varietySelect').value;
+    const parcel = document.getElementById('parcelName').value || '—';
+    const date = document.getElementById('harvestDate').value || '—';
+    const agent = document.getElementById('agentName').value || 'Non spécifié';
+    const wxStatus = wxActive ? `Active · ${document.getElementById('tempVal').innerText}°C / ${document.getElementById('humVal').innerText}%` : 'Non activée';
+    const rows = [
+      ['fa-seedling', 'Produit', `${product} (${quality})`],
+      ['fa-weight-hanging','Quantité', `${qty} kg`],
+      ['fa-boxes', 'Colis', `${units} unités`],
+      ['fa-map-marker-alt','Parcelle', parcel],
+      ['fa-calendar-alt','Date', date],
+      ['fa-user-tie','Responsable', agent],
+      ['fa-cloud-sun','Météo', wxStatus],
+    ];
+    document.getElementById('summaryRows').innerHTML = rows.map(([ic,k,v]) => `<div class="summary-row"><span class="sk"><i class="fas ${ic}"></i>${k}</span><span class="sv">${v}</span></div>`).join('');
+  }
+
+  function goNext() {
+    if(step===1){
+      const qty = parseFloat(document.getElementById('quantity').value);
+      const uni = parseFloat(document.getElementById('units').value);
+      if((!qty || qty<=0) && (!uni || uni<=0)) { toast("Indiquez une quantité ou nombre de colis", true); return; }
+    }
+    if(step<3) { step++; renderStep(); }
+  }
+  
+  function goPrev() { if(step>1){ step--; renderStep(); } }
+
+  // Météo
+  async function updateWxAdviceOnly() {
+    if(!wxActive) return;
+    try {
+      const response = await fetch('/api/weather/current');
+      const data = await response.json();
+      document.getElementById('tempVal').innerText = data.temperature || (Math.random()*12+22).toFixed(1);
+      document.getElementById('humVal').innerText = data.humidity || Math.floor(Math.random()*45+45);
+      document.getElementById('windVal').innerText = data.wind_speed || (Math.random()*12+2).toFixed(1);
+      document.getElementById('precipVal').innerText = data.precipitation || (Math.random()*7).toFixed(1);
+    } catch(e) {
+      // Fallback
+      document.getElementById('tempVal').innerText = (Math.random()*12+22).toFixed(1);
+      document.getElementById('humVal').innerText = Math.floor(Math.random()*45+45);
+      document.getElementById('windVal').innerText = (Math.random()*12+2).toFixed(1);
+      document.getElementById('precipVal').innerText = (Math.random()*7).toFixed(1);
+    }
+    const prod = selectedProduct;
+    const advices = { 
+      'Tomates': 'Risque mildiou si humidité >75%', 
+      'Plantains': 'Récolter par vent <15km/h', 
+      'Maïs': 'Vent modéré favorable', 
+      'Manioc': 'Éviter sol détrempé', 
+      'Igname': 'Surveiller pluies' 
+    };
+    let advice = advices[prod] || `Conseil: conditions adaptées au ${prod} – surveillez les relevés.`;
+    document.getElementById('wxAdviceText').innerText = advice;
+  }
+  
+  function activateWx(){
+    wxActive=true;
+    const btn = document.getElementById('wxToggleBtn');
+    btn.innerHTML = '<i class="fas fa-check-circle"></i> Active';
+    btn.classList.add('on');
+    document.getElementById('wxMetrics').classList.add('show');
+    document.getElementById('wxAdvice').classList.add('show');
+    updateWxAdviceOnly();
+    if(wxInterval) clearInterval(wxInterval);
+    wxInterval = setInterval(updateWxAdviceOnly, 30000);
+    toast("Météo activée");
+  }
+  
+  function deactivateWx(){
+    wxActive=false;
+    clearInterval(wxInterval);
+    const btn = document.getElementById('wxToggleBtn');
+    btn.innerHTML = '<i class="fas fa-bolt"></i> Activer';
+    btn.classList.remove('on');
+    document.getElementById('wxMetrics').classList.remove('show');
+    document.getElementById('wxAdvice').classList.remove('show');
+    toast("Météo désactivée");
+  }
+
+  // FINAL SUBMIT CORRIGÉ
+  async function finalSubmit() {
+    const qty = parseFloat(document.getElementById('quantity').value);
+    const units = parseInt(document.getElementById('units').value) || 0;
+    
+    if (!selectedProduct) {
+      toast("Veuillez sélectionner un produit", true);
+      return;
+    }
+    
+    const collectData = {
+      product_name: selectedProduct,
+      quantity: qty,
+      units: units,
+      quality: document.getElementById('varietySelect').value,
+      parcel: document.getElementById('parcelName').value,
+      harvest_date: document.getElementById('harvestDate').value,
+      agent_name: document.getElementById('agentName').value,
+      notes: document.getElementById('farmerNotes').value,
+      weather_active: wxActive,
+      temperature: wxActive ? parseFloat(document.getElementById('tempVal').innerText) : null,
+      humidity: wxActive ? parseInt(document.getElementById('humVal').innerText) : null,
+      wind_speed: wxActive ? parseFloat(document.getElementById('windVal').innerText) : null,
+      precipitation: wxActive ? parseFloat(document.getElementById('precipVal').innerText) : null
+    };
+    
+    try {
+      const response = await fetch('/api/collects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(collectData)
+      });
+      
+      if (response.ok) {
+        toast("✓ Collecte enregistrée ! Redirection...");
+        setTimeout(() => {
+          window.location.href = '/dashboard';
+        }, 1000);
+      } else {
+        const error = await response.json();
+        toast(error.error || "Erreur lors de l'enregistrement", true);
+      }
+    } catch (error) {
+      console.error('Erreur:', error);
+      toast("Erreur de connexion au serveur", true);
+    }
+  }
+
+  // Navigation
+  const panes = [null, document.getElementById('pane1'), document.getElementById('pane2'), document.getElementById('pane3')];
+  const dots = [null, document.getElementById('dot1'), document.getElementById('dot2'), document.getElementById('dot3')];
+  const lbls = [null, document.getElementById('lbl1'), document.getElementById('lbl2'), document.getElementById('lbl3')];
+  const lines = [null, document.getElementById('line1'), document.getElementById('line2')];
+  const hpSegs = [null, document.getElementById('hpSeg1'), document.getElementById('hpSeg2'), document.getElementById('hpSeg3')];
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+  const btnSub = document.getElementById('btnSubmit');
+
+  function renderStep() {
+    panes.forEach((p, i) => { if(p) p.classList.toggle('active', i === step); });
+    for(let i=1;i<=3;i++) {
+      dots[i].classList.remove('active', 'done');
+      lbls[i].classList.remove('active', 'done');
+      if(i === step) { 
+        dots[i].classList.add('active'); 
+        lbls[i].classList.add('active'); 
+        dots[i].textContent = i; 
+      } else if(i < step) { 
+        dots[i].classList.add('done'); 
+        lbls[i].classList.add('done'); 
+        dots[i].innerHTML = '<i class="fas fa-check" style="font-size:0.6rem"></i>'; 
+      } else { 
+        dots[i].textContent = i; 
+      }
+    }
+    if(lines[1]) lines[1].classList.toggle('filled', step > 1);
+    if(lines[2]) lines[2].classList.toggle('filled', step > 2);
+    for(let i=1;i<=3;i++) hpSegs[i]?.classList.toggle('on', i <= step);
+    document.getElementById('stepHeading').innerText = step === 1 ? "Produits & quantités" : step === 2 ? "Météo & localisation" : "Confirmation";
+    document.getElementById('stepSub').innerText = step === 1 ? "Ajoutez vos propres produits" : step === 2 ? "Contexte climatique" : "Vérifiez vos données";
+    btnPrev.style.visibility = step > 1 ? 'visible' : 'hidden';
+    btnNext.style.display = step < 3 ? 'inline-flex' : 'none';
+    btnSub.style.display = step === 3 ? 'inline-flex' : 'none';
+    if(step===3) buildSummary();
+  }
+
+  // Initialisation
+  document.getElementById('harvestDate').valueAsDate = new Date();
+  document.getElementById('wxToggleBtn').addEventListener('click', () => wxActive ? deactivateWx() : activateWx());
+  document.getElementById('btnAddProduct').addEventListener('click', () => {
+    const inp = document.getElementById('newProductName');
+    if(addNewProduct(inp.value)) inp.value = '';
+  });
+  document.getElementById('newProductName').addEventListener('keypress', (e) => { if(e.key==='Enter') document.getElementById('btnAddProduct').click(); });
+  document.getElementById('qualityChips').querySelectorAll('.chip').forEach(c => c.addEventListener('click', function(){
+    document.querySelectorAll('#qualityChips .chip').forEach(x=>x.classList.remove('selected'));
+    this.classList.add('selected');
+    document.getElementById('varietySelect').value = this.dataset.val;
+    if(step===3) buildSummary();
+  }));
+  btnNext.addEventListener('click', goNext);
+  btnPrev.addEventListener('click', goPrev);
+  btnSub.addEventListener('click', finalSubmit);
+  ['quantity','units','parcelName','harvestDate','agentName','farmerNotes'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.addEventListener('input', () => { if(step===3) buildSummary(); });
+  });
+  
+  function toast(msg, err=false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.toggle('error', err);
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'), 2500);
+  }
+  
+  // Chargement initial
+  loadProducts();
+  renderStep();
+</script>
+</body>
+</html>
